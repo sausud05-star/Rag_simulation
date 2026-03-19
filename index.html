@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RAG Simulator</title>
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+    }
+
+    .container {
+        max-width: 1000px;
+        margin: auto;
+    }
+
+    .card {
+        background: #1e293b;
+        padding: 16px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+    }
+
+    textarea, input {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        margin-top: 8px;
+    }
+
+    button {
+        background: #3b82f6;
+        color: white;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+    }
+
+    .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .box {
+        background: #334155;
+        padding: 10px;
+        border-radius: 8px;
+        margin-top: 10px;
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .highlight {
+        border: 2px solid #22c55e;
+    }
+
+    .step {
+        opacity: 0.5;
+    }
+
+    .active {
+        opacity: 1;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>RAG Simulator</h1>
+
+    <div class="card active" id="step1">
+        <h3>1. Input Data</h3>
+        <textarea id="dataInput">RAG helps LLMs use external knowledge. It retrieves relevant chunks and generates answers.</textarea>
+        <button onclick="chunkData()">Chunk Data</button>
+    </div>
+
+    <div class="card step" id="step2">
+        <h3>2. Chunking</h3>
+        <div class="row" id="chunks"></div>
+        <button onclick="embedChunks()">Convert to Embeddings</button>
+    </div>
+
+    <div class="card step" id="step3">
+        <h3>3. Embeddings (Simulated)</h3>
+        <div class="row" id="embeddings"></div>
+        <button onclick="storeDB()">Store in Vector DB</button>
+    </div>
+
+    <div class="card step" id="step4">
+        <h3>4. Vector DB</h3>
+        <p>Chunks stored. Ready for query.</p>
+        <input id="queryInput" placeholder="Ask something..." />
+        <button onclick="search()">Search Relevant Chunks</button>
+    </div>
+
+    <div class="card step" id="step5">
+        <h3>5. Retrieved Chunks</h3>
+        <div class="row" id="results"></div>
+        <button onclick="generate()">Generate Answer</button>
+    </div>
+
+    <div class="card step" id="step6">
+        <h3>6. Final Answer (LLM)</h3>
+        <p id="answer"></p>
+    </div>
+</div>
+
+<script>
+let chunks = [];
+let embeddings = [];
+
+function activate(step) {
+    document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+    document.getElementById(step).classList.add("active");
+}
+
+function chunkData() {
+    let text = document.getElementById("dataInput").value;
+    chunks = text.split(".").filter(c => c.trim() !== "");
+    
+    let container = document.getElementById("chunks");
+    container.innerHTML = "";
+
+    chunks.forEach(c => {
+        let div = document.createElement("div");
+        div.className = "box";
+        div.innerText = c.trim();
+        container.appendChild(div);
+    });
+
+    activate("step2");
+}
+
+function fakeEmbedding(text) {
+    return text.length + Math.random(); // simple simulation
+}
+
+function embedChunks() {
+    embeddings = chunks.map(c => ({
+        text: c,
+        value: fakeEmbedding(c)
+    }));
+
+    let container = document.getElementById("embeddings");
+    container.innerHTML = "";
+
+    embeddings.forEach(e => {
+        let div = document.createElement("div");
+        div.className = "box";
+        div.innerText = `Vector: ${e.value.toFixed(2)}`;
+        container.appendChild(div);
+    });
+
+    activate("step3");
+}
+
+function storeDB() {
+    activate("step4");
+}
+
+function search() {
+    let query = document.getElementById("queryInput").value;
+    let qVal = fakeEmbedding(query);
+
+    embeddings.sort((a, b) => Math.abs(a.value - qVal) - Math.abs(b.value - qVal));
+
+    let top = embeddings.slice(0, 2);
+
+    let container = document.getElementById("results");
+    container.innerHTML = "";
+
+    top.forEach(r => {
+        let div = document.createElement("div");
+        div.className = "box highlight";
+        div.innerText = r.text;
+        container.appendChild(div);
+    });
+
+    activate("step5");
+}
+
+function generate() {
+    let results = document.querySelectorAll("#results .box");
+    let combined = "";
+
+    results.forEach(r => combined += r.innerText + ". ");
+
+    let query = document.getElementById("queryInput").value;
+
+    let answer = `Based on retrieved info: ${combined} → Answer: ${query} is related to this context.`;
+
+    document.getElementById("answer").innerText = answer;
+
+    activate("step6");
+}
+</script>
+
+</body>
+</html>
